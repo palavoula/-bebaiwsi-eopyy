@@ -307,6 +307,9 @@ const ADA = 'Ψ0Ι4ΟΞ7Μ-Ι8Λ';
 const BASE_IMG = 'https://raw.githubusercontent.com/simperilipsi/-bebaiwsi-eopyy/main/';
 
 // ===== HARDCODED ΘΕΡΑΠΕΥΤΕΣ =====
+// Σημείωση: η Ειδική Διαπαιδαγώγηση δεν απαιτεί κανονικά σφραγίδα θεραπευτή,
+// αλλά κρατάμε εδώ τα ίδια στοιχεία/σφραγίδες των θεραπευτών του κέντρου
+// ώστε να είναι διαθέσιμα όποτε ζητηθούν (βλ. ενιαίο έντυπο ΕΟΠΥΥ, ΑΔΑ: Ψ0Ι4ΟΞ7Μ-Ι8Λ).
 const PRESET_THERAPISTS = {
   logo: [
     { name: 'ΖΥΜΒΡΑΓΟΥΔΑΚΗ ΚΑΛΛΙΟΠΗ ΤΟΥ ΓΕΩΡΓΙΟΥ', lic: '22966',  auth: 'Περιφ.Ενότ.Χανίων',                   ldate: '2021-02-01', img: BASE_IMG+'zimbragoudaki.png' },
@@ -321,7 +324,15 @@ const PRESET_THERAPISTS = {
     { name: 'ΧΙΩΤΑΚΗ ΡΟΔΩ ΤΟΥ ΑΝΔΡΕΑ',             lic: '342394', auth: 'Περιφ.Ενότ.Χανίων',                   ldate: '2025-10-08', img: BASE_IMG+'xiotaki.png' },
     { name: 'ΜΩΡΑΪΤΑΚΗ ΜΑΡΙΝΑ ΤΟΥ ΝΕΚΤΑΡΙΟΥ',      lic: '340995', auth: 'Περιφ.Ενότ.Χανίων',                   ldate: '2023-10-12', img: BASE_IMG+'moraitaki.png' },
   ],
-  eidiki: []
+  eidiki: [
+    { name: 'ΖΥΜΒΡΑΓΟΥΔΑΚΗ ΚΑΛΛΙΟΠΗ ΤΟΥ ΓΕΩΡΓΙΟΥ', lic: '22966',  auth: 'Περιφ.Ενότ.Χανίων',                   ldate: '2021-02-01', img: BASE_IMG+'zimbragoudaki.png' },
+    { name: 'ΑΡΤΖΟΥΧΑΛΤΖΗ ΜΑΡΙΑ ΤΟΥ ΑΝΤΩΝΙΟΥ',     lic: '30486',  auth: 'Περιφ.Ενότ.Χανίων',                   ldate: '2025-01-29', img: BASE_IMG+'artzouxaltzi.png' },
+    { name: 'ΡΙΤΖΑΚΗ ΑΡΓΥΡΩ ΤΟΥ ΚΩΝΣΤΑΝΤΙΝΟΥ',     lic: '369557', auth: 'Περιφ.Ενότ.Χανίων',                   ldate: '2025-10-29', img: BASE_IMG+'ritzaki.png' },
+    { name: 'ΚΟΥΝΔΟΥΡΑΚΗ ΜΑΡΙΑ ΤΟΥ ΠΑΝΤΕΛΗ',       lic: '6951',   auth: 'Περιφ.Ενότ.Βορείου Τομέα Αθηνών',    ldate: '2015-09-16', img: BASE_IMG+'koundouraki.png' },
+    { name: 'ΜΠΟΤΟΝΑΚΗ ΚΩΝΣΤΑΝΤΙΝΑ ΤΟΥ ΧΡΗΣΤΟΥ',   lic: '237288', auth: 'Περιφ.Ενότ.Χανίων',                   ldate: '2025-07-16', img: BASE_IMG+'mpotonaki.png' },
+    { name: 'ΧΙΩΤΑΚΗ ΡΟΔΩ ΤΟΥ ΑΝΔΡΕΑ',             lic: '342394', auth: 'Περιφ.Ενότ.Χανίων',                   ldate: '2025-10-08', img: BASE_IMG+'xiotaki.png' },
+    { name: 'ΜΩΡΑΪΤΑΚΗ ΜΑΡΙΝΑ ΤΟΥ ΝΕΚΤΑΡΙΟΥ',      lic: '340995', auth: 'Περιφ.Ενότ.Χανίων',                   ldate: '2023-10-12', img: BASE_IMG+'moraitaki.png' },
+  ]
 };
 
 const KENTRO_IMGS = {
@@ -504,115 +515,9 @@ function saveCustomT(t) {
   const l = getCustomList(t), idx = l.findIndex(x => x.name === n);
   const obj = { name:n, lic:document.getElementById(t+'-lic').value, auth:document.getElementById(t+'-auth').value, ldate:document.getElementById(t+'-ldate').value, img:'' };
   if (idx >= 0) l[idx] = obj; else l.push(obj);
-  setCustomList(t, l); 
-// ===== ΚΛΕΙΣΤΕΣ ΗΜΕΡΕΣ =====
-const CLOSED_KEY = 'symp_closed_days';
-
-function getClosedRanges() {
-  try { return JSON.parse(localStorage.getItem(CLOSED_KEY)||'[]'); } catch(e) { return []; }
-}
-function setClosedRanges(r) {
-  try { localStorage.setItem(CLOSED_KEY, JSON.stringify(r)); } catch(e) {}
-}
-
-function isClosedDay(d) {
-  const key = dateKey(d);
-  const [y,m,day] = key.split('-').map(Number);
-  const ts = localDate(y,m,day).getTime();
-  return getClosedRanges().some(r => {
-    const [fy,fm,fd] = r.from.split('-').map(Number);
-    const [ty,tm,td] = r.to.split('-').map(Number);
-    const from = localDate(fy,fm,fd).getTime();
-    const to   = localDate(ty,tm,td).getTime();
-    return ts >= from && ts <= to;
-  });
-}
-
-function openClosedDays() {
-  renderClosedList();
-  document.getElementById('modal-closed').classList.add('open');
-}
-function closeClosedDays() {
-  document.getElementById('modal-closed').classList.remove('open');
-  updateClosedBtn();
-  onPeriodChange();
-}
-
-function addClosedRange() {
-  const from = document.getElementById('closed-from').value;
-  const to   = document.getElementById('closed-to').value || from;
-  if (!from) { alert('Βάλε ημερομηνία!'); return; }
-  const ranges = getClosedRanges();
-  ranges.push({ from, to });
-  setClosedRanges(ranges);
-  renderClosedList();
-  updateClosedBtn();
-  document.getElementById('closed-from').value = '';
-  document.getElementById('closed-to').value = '';
-}
-
-function removeClosedRange(idx) {
-  const ranges = getClosedRanges();
-  ranges.splice(idx, 1);
-  setClosedRanges(ranges);
-  renderClosedList();
-  updateClosedBtn();
-}
-
-function clearAllClosed() {
-  if (!confirm('Διαγραφή όλων των κλειστών ημερών;')) return;
-  setClosedRanges([]);
-  renderClosedList();
-  updateClosedBtn();
-}
-
-function updateClosedBtn() {
-  const btn = document.querySelector('.btn-closed');
-  if (!btn) return;
-  const ranges = getClosedRanges();
-  const hasActive = ranges.length > 0;
-  // Check if closed days feature is enabled
-  const enabled = localStorage.getItem('symp_closed_enabled') !== 'false';
-  if (hasActive && enabled) {
-    btn.classList.add('active');
-    btn.textContent = '📅 Κλειστές Ημέρες Κέντρου ✅';
-  } else {
-    btn.classList.remove('active');
-    btn.textContent = '📅 Κλειστές Ημέρες Κέντρου';
-  }
-}
-
-function renderClosedList() {
-  const ranges = getClosedRanges();
-  const el = document.getElementById('closed-list');
-  if (!ranges.length) {
-    el.innerHTML = '<div style="font-size:11px;color:#999;text-align:center;padding:8px">Δεν υπάρχουν κλειστές ημέρες</div>';
-    return;
-  }
-  el.innerHTML = ranges.map((r,i) => {
-    const from = fmtGRstr(r.from);
-    const to   = r.from === r.to ? '' : ` — ${fmtGRstr(r.to)}`;
-    return `<div class="closed-item"><span>${from}${to}</span><button onclick="removeClosedRange(${i})">✕</button></div>`;
-  }).join('');
-}
-
-
-function checkPwd() {
-  const val = document.getElementById('pwd-input').value;
-  if (val === '20089') {
-    document.getElementById('pwd-overlay').style.display = 'none';
-  } else {
-    document.getElementById('pwd-input').classList.add('error');
-    document.getElementById('pwd-error').style.display = 'block';
-    document.getElementById('pwd-input').value = '';
-    setTimeout(() => {
-      document.getElementById('pwd-input').classList.remove('error');
-    }, 1000);
-  }
-}
-
-refreshSel();
-updateClosedBtn(); alert('✅ Αποθηκεύτηκε: '+n);
+  setCustomList(t, l);
+  refreshSel();
+  alert('✅ Αποθηκεύτηκε: '+n);
 }
 
 function deleteCustomT(t) {
@@ -620,115 +525,8 @@ function deleteCustomT(t) {
   if (!n) { alert('Επίλεξε θεραπευτή!'); return; }
   if (isPreset(t, n)) { alert('Οι θεραπευτές κέντρου δεν μπορούν να διαγραφούν.'); return; }
   if (!confirm('Διαγραφή: '+n+'?')) return;
-  setCustomList(t, getCustomList(t).filter(x => x.name !== n)); 
-// ===== ΚΛΕΙΣΤΕΣ ΗΜΕΡΕΣ =====
-const CLOSED_KEY = 'symp_closed_days';
-
-function getClosedRanges() {
-  try { return JSON.parse(localStorage.getItem(CLOSED_KEY)||'[]'); } catch(e) { return []; }
-}
-function setClosedRanges(r) {
-  try { localStorage.setItem(CLOSED_KEY, JSON.stringify(r)); } catch(e) {}
-}
-
-function isClosedDay(d) {
-  const key = dateKey(d);
-  const [y,m,day] = key.split('-').map(Number);
-  const ts = localDate(y,m,day).getTime();
-  return getClosedRanges().some(r => {
-    const [fy,fm,fd] = r.from.split('-').map(Number);
-    const [ty,tm,td] = r.to.split('-').map(Number);
-    const from = localDate(fy,fm,fd).getTime();
-    const to   = localDate(ty,tm,td).getTime();
-    return ts >= from && ts <= to;
-  });
-}
-
-function openClosedDays() {
-  renderClosedList();
-  document.getElementById('modal-closed').classList.add('open');
-}
-function closeClosedDays() {
-  document.getElementById('modal-closed').classList.remove('open');
-  updateClosedBtn();
-  onPeriodChange();
-}
-
-function addClosedRange() {
-  const from = document.getElementById('closed-from').value;
-  const to   = document.getElementById('closed-to').value || from;
-  if (!from) { alert('Βάλε ημερομηνία!'); return; }
-  const ranges = getClosedRanges();
-  ranges.push({ from, to });
-  setClosedRanges(ranges);
-  renderClosedList();
-  updateClosedBtn();
-  document.getElementById('closed-from').value = '';
-  document.getElementById('closed-to').value = '';
-}
-
-function removeClosedRange(idx) {
-  const ranges = getClosedRanges();
-  ranges.splice(idx, 1);
-  setClosedRanges(ranges);
-  renderClosedList();
-  updateClosedBtn();
-}
-
-function clearAllClosed() {
-  if (!confirm('Διαγραφή όλων των κλειστών ημερών;')) return;
-  setClosedRanges([]);
-  renderClosedList();
-  updateClosedBtn();
-}
-
-function updateClosedBtn() {
-  const btn = document.querySelector('.btn-closed');
-  if (!btn) return;
-  const ranges = getClosedRanges();
-  const hasActive = ranges.length > 0;
-  // Check if closed days feature is enabled
-  const enabled = localStorage.getItem('symp_closed_enabled') !== 'false';
-  if (hasActive && enabled) {
-    btn.classList.add('active');
-    btn.textContent = '📅 Κλειστές Ημέρες Κέντρου ✅';
-  } else {
-    btn.classList.remove('active');
-    btn.textContent = '📅 Κλειστές Ημέρες Κέντρου';
-  }
-}
-
-function renderClosedList() {
-  const ranges = getClosedRanges();
-  const el = document.getElementById('closed-list');
-  if (!ranges.length) {
-    el.innerHTML = '<div style="font-size:11px;color:#999;text-align:center;padding:8px">Δεν υπάρχουν κλειστές ημέρες</div>';
-    return;
-  }
-  el.innerHTML = ranges.map((r,i) => {
-    const from = fmtGRstr(r.from);
-    const to   = r.from === r.to ? '' : ` — ${fmtGRstr(r.to)}`;
-    return `<div class="closed-item"><span>${from}${to}</span><button onclick="removeClosedRange(${i})">✕</button></div>`;
-  }).join('');
-}
-
-
-function checkPwd() {
-  const val = document.getElementById('pwd-input').value;
-  if (val === '20089') {
-    document.getElementById('pwd-overlay').style.display = 'none';
-  } else {
-    document.getElementById('pwd-input').classList.add('error');
-    document.getElementById('pwd-error').style.display = 'block';
-    document.getElementById('pwd-input').value = '';
-    setTimeout(() => {
-      document.getElementById('pwd-input').classList.remove('error');
-    }, 1000);
-  }
-}
-
-refreshSel();
-updateClosedBtn();
+  setCustomList(t, getCustomList(t).filter(x => x.name !== n));
+  refreshSel();
 }
 
 function editCustomT(t) {
@@ -753,115 +551,9 @@ function saveEdit() {
   const l = getCustomList(t), idx = l.findIndex(x => x.name === old);
   if (idx < 0) { alert('Δεν βρέθηκε!'); return; }
   l[idx] = { name:newN, lic:document.getElementById('edit-lic').value, auth:document.getElementById('edit-auth').value, ldate:document.getElementById('edit-ldate').value, img:'' };
-  setCustomList(t, l); 
-// ===== ΚΛΕΙΣΤΕΣ ΗΜΕΡΕΣ =====
-const CLOSED_KEY = 'symp_closed_days';
-
-function getClosedRanges() {
-  try { return JSON.parse(localStorage.getItem(CLOSED_KEY)||'[]'); } catch(e) { return []; }
-}
-function setClosedRanges(r) {
-  try { localStorage.setItem(CLOSED_KEY, JSON.stringify(r)); } catch(e) {}
-}
-
-function isClosedDay(d) {
-  const key = dateKey(d);
-  const [y,m,day] = key.split('-').map(Number);
-  const ts = localDate(y,m,day).getTime();
-  return getClosedRanges().some(r => {
-    const [fy,fm,fd] = r.from.split('-').map(Number);
-    const [ty,tm,td] = r.to.split('-').map(Number);
-    const from = localDate(fy,fm,fd).getTime();
-    const to   = localDate(ty,tm,td).getTime();
-    return ts >= from && ts <= to;
-  });
-}
-
-function openClosedDays() {
-  renderClosedList();
-  document.getElementById('modal-closed').classList.add('open');
-}
-function closeClosedDays() {
-  document.getElementById('modal-closed').classList.remove('open');
-  updateClosedBtn();
-  onPeriodChange();
-}
-
-function addClosedRange() {
-  const from = document.getElementById('closed-from').value;
-  const to   = document.getElementById('closed-to').value || from;
-  if (!from) { alert('Βάλε ημερομηνία!'); return; }
-  const ranges = getClosedRanges();
-  ranges.push({ from, to });
-  setClosedRanges(ranges);
-  renderClosedList();
-  updateClosedBtn();
-  document.getElementById('closed-from').value = '';
-  document.getElementById('closed-to').value = '';
-}
-
-function removeClosedRange(idx) {
-  const ranges = getClosedRanges();
-  ranges.splice(idx, 1);
-  setClosedRanges(ranges);
-  renderClosedList();
-  updateClosedBtn();
-}
-
-function clearAllClosed() {
-  if (!confirm('Διαγραφή όλων των κλειστών ημερών;')) return;
-  setClosedRanges([]);
-  renderClosedList();
-  updateClosedBtn();
-}
-
-function updateClosedBtn() {
-  const btn = document.querySelector('.btn-closed');
-  if (!btn) return;
-  const ranges = getClosedRanges();
-  const hasActive = ranges.length > 0;
-  // Check if closed days feature is enabled
-  const enabled = localStorage.getItem('symp_closed_enabled') !== 'false';
-  if (hasActive && enabled) {
-    btn.classList.add('active');
-    btn.textContent = '📅 Κλειστές Ημέρες Κέντρου ✅';
-  } else {
-    btn.classList.remove('active');
-    btn.textContent = '📅 Κλειστές Ημέρες Κέντρου';
-  }
-}
-
-function renderClosedList() {
-  const ranges = getClosedRanges();
-  const el = document.getElementById('closed-list');
-  if (!ranges.length) {
-    el.innerHTML = '<div style="font-size:11px;color:#999;text-align:center;padding:8px">Δεν υπάρχουν κλειστές ημέρες</div>';
-    return;
-  }
-  el.innerHTML = ranges.map((r,i) => {
-    const from = fmtGRstr(r.from);
-    const to   = r.from === r.to ? '' : ` — ${fmtGRstr(r.to)}`;
-    return `<div class="closed-item"><span>${from}${to}</span><button onclick="removeClosedRange(${i})">✕</button></div>`;
-  }).join('');
-}
-
-
-function checkPwd() {
-  const val = document.getElementById('pwd-input').value;
-  if (val === '20089') {
-    document.getElementById('pwd-overlay').style.display = 'none';
-  } else {
-    document.getElementById('pwd-input').classList.add('error');
-    document.getElementById('pwd-error').style.display = 'block';
-    document.getElementById('pwd-input').value = '';
-    setTimeout(() => {
-      document.getElementById('pwd-input').classList.remove('error');
-    }, 1000);
-  }
-}
-
-refreshSel();
-updateClosedBtn(); closeModal();
+  setCustomList(t, l);
+  refreshSel();
+  closeModal();
   document.getElementById(t+'-n').value = newN;
   alert('✅ Ενημερώθηκε!');
 }
@@ -906,7 +598,12 @@ function getDates(t) {
 function getTherapistImg(t) {
   const n = document.getElementById(t+'-n').value.trim();
   const preset = (PRESET_THERAPISTS[t]||[]).find(x => x.name === n);
-  return (preset && preset.img) ? preset.img : '';
+  if (preset && preset.img) return preset.img;
+  // Ειδική Διαπαιδαγώγηση: αν δεν πρόκειται για έναν από τους θεραπευτές του
+  // κέντρου με δική τους ατομική άδεια/σφραγίδα, βάζουμε αυτόματα τη σφραγίδα
+  // του κέντρου (Κ1/Κ2/Κ3, ανάλογα με την επιλογή) αντί να μείνει κενό.
+  if (t === 'eidiki' && n) return getKentroImg();
+  return '';
 }
 
 function makeBox(title, t, alwaysShow) {
